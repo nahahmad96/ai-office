@@ -1,27 +1,32 @@
 
 const agents = {
   manager: {
-    name: "Manager", role: "Team leader",
+    name: "Manager",
+    role: "Team leader",
     emoji: "🧑‍✈️",
     desc: "Plans work and coordinates the team."
   },
   coder: {
-    name: "Developer", role: "Software engineer",
+    name: "Developer",
+    role: "Software engineer",
     emoji: "👩‍💻",
     desc: "Builds features and writes code."
   },
   researcher: {
-    name: "Researcher", role: "Research analyst",
+    name: "Researcher",
+    role: "Research analyst",
     emoji: "🧑‍🔬",
     desc: "Researches topics and finds answers."
   },
   tester: {
-    name: "Tester", role: "Quality assurance",
+    name: "Tester",
+    role: "Quality assurance",
     emoji: "🧪",
     desc: "Tests work and finds bugs."
   },
   reviewer: {
-    name: "Reviewer", role: "Quality reviewer",
+    name: "Reviewer",
+    role: "Quality reviewer",
     emoji: "🛡️",
     desc: "Reviews quality and security."
   }
@@ -34,9 +39,22 @@ let completed = 0;
 let selectedAgent = "manager";
 let chatHistory = [];
 let agentStates = {};
+let agentAssignments = {};
+let agentActivity = {};
 let walkers = {};
 
 const $ = s => document.querySelector(s);
+
+// BACKEND / FRONTEND AGENT NAME MAPPING
+function normalizeAgent(id) {
+  return id === "developer" ? "coder" : id;
+}
+
+function getAgentTask(id) {
+  return agentAssignments[id] || "No current assignment";
+}
+
+/* NAVIGATION */
 
 function showTab(tab) {
   document.querySelectorAll(".tab").forEach(b =>
@@ -47,15 +65,21 @@ function showTab(tab) {
     v.classList.remove("active")
   );
 
-  $("#" + tab + "View").classList.add("active");
+  const view = $("#" + tab + "View");
+  if (view) view.classList.add("active");
 }
 
 document.querySelectorAll(".tab").forEach(b =>
-  b.addEventListener("click", () => showTab(b.dataset.tab))
+  b.addEventListener("click", () =>
+    showTab(b.dataset.tab)
+  )
 );
+
+/* AGENT PROFILES */
 
 function openAgent(id) {
   selectedAgent = id;
+
   const a = agents[id];
 
   $("#agentDetails").innerHTML = `
@@ -64,6 +88,10 @@ function openAgent(id) {
     <h2>${a.name}</h2>
     <p class="muted" style="font-size:12px">${a.role}</p>
     <p style="font-size:12px;line-height:1.6">${a.desc}</p>
+    <hr>
+    <p><b>Status:</b> ${(agentStates[id] || "idle").toUpperCase()}</p>
+    <p><b>Assignment:</b> ${escapeHtml(getAgentTask(id))}</p>
+    <p><b>Activity:</b> ${escapeHtml(agentActivity[id] || "Waiting for work")}</p>
   `;
 
   $("#assignInput").value = "";
@@ -71,7 +99,9 @@ function openAgent(id) {
 }
 
 document.querySelectorAll(".desk").forEach(d =>
-  d.addEventListener("click", () => openAgent(d.dataset.agent))
+  d.addEventListener("click", () =>
+    openAgent(d.dataset.agent)
+  )
 );
 
 function escapeHtml(s) {
@@ -84,10 +114,53 @@ function escapeHtml(s) {
   }[c]));
 }
 
+/* ACTIVITY LOG */
+
+function logActivity(message) {
+  const activity = {
+    message,
+    time: new Date().toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit"
+    })
+  };
+
+  agentActivity.log = agentActivity.log || [];
+  agentActivity.log.unshift(activity);
+  agentActivity.log = agentActivity.log.slice(0, 20);
+}
+
+/* AGENT STATES */
+
+function setAgentState(id, state, activity) {
+  id = normalizeAgent(id);
+
+  if (!agents[id]) return;
+
+  agentStates[id] = state;
+
+  if (activity) {
+    agentActivity[id] = activity;
+    logActivity(`${agents[id].name}: ${activity}`);
+  }
+
+  if (state === "meeting") {
+    moveToMeeting(id);
+  } else {
+    moveToDesk(id);
+  }
+
+  render();
+}
+
 /* TASK MANAGEMENT */
 
 function addTask(text, worker) {
-  if (!text.trim()) return;
+  if (!text.trim()) return null;
+
+  worker = normalizeAgent(worker);
+
+  if (!agents[worker]) worker = "manager";
 
   const id = Date.now() + Math.random();
 
@@ -98,7 +171,10 @@ function addTask(text, worker) {
     status: "Queued"
   });
 
-  setAgentState(worker, "working");
+  agentAssignments[worker] = text.trim();
+
+  setAgentState(worker, "working", "Working on assigned task");
+
   render();
 
   return id;
@@ -117,14 +193,95 @@ function finishTask(id) {
   );
 
   if (!stillBusy) {
-    setAgentState(task.worker, "idle");
+    agentAssignments[task.worker] = "";
+    setAgentState(task.worker, "idle", "Task completed");
   }
 
   render();
 }
 
+/* MANAGER DELEGATION RESULTS */
+
+function processDelegation(data, managerTaskId) {
+  const plan = Array.isArray(data.plan) ? data.plan : [];
+  const worklog = Array.isArray(data.worklog) ? data.worklog : [];
+
+  // Mark Manager as coordinating.
+  setAgentState("manager", "meeting", "Coordinating team results");
+
+  // Match each worker's assignment to its returned result.
+  plan.forEach(item => {
+    const worker = normalizeAgent(item.agent);
+
+    if (!agents[worker]) return;
+
+    const assignment = String(item.task || "");
+
+    agentAssignments[worker] = assignment;
+
+    const result = worklog.find(w =>
+      normalizeAgent(w.agent) === worker
+    );
+
+    const taskId = addDelegatedTask(
+      assignment,
+      worker,
+      Boolean(result)
+    );
+
+    setAgentState(
+      worker,
+      result ? "completed" : "idle",
+      result ? "Assignment completed" : "No result returned"
+    );
+  });
+
+  // Complete original Manager request.
+  const managerTask = tasks.find(t => t.id === managerTaskId);
+
+  if (managerTask) {
+    managerTask.status = "Done";
+    completed++;
+  }
+
+  // Manager delivers final response.
+  agentAssignments.manager = "";
+  setAgentState("manager", "completed", "Final report delivered");
+
+  render();
+
+  // Return everyone to idle after short celebration.
+  setTimeout(() => {
+    Object.keys(agents).forEach(id => {
+      if (agentStates[id] === "completed") {
+        agentAssignments[id] = "";
+        setAgentState(id, "idle", "Waiting for next assignment");
+      }
+    });
+  }, 5000);
+}
+
+function addDelegatedTask(text, worker, hasResult) {
+  const id = Date.now() + Math.random();
+
+  tasks.unshift({
+    id,
+    text,
+    worker,
+    status: hasResult ? "Done" : "Failed"
+  });
+
+  if (hasResult) completed++;
+
+  return id;
+}
+
+/* DASHBOARD */
+
 function render() {
-  const active = tasks.filter(t => t.status !== "Done").length;
+  const active = tasks.filter(t =>
+    t.status !== "Done" && t.status !== "Failed"
+  ).length;
 
   $("#taskCount").textContent = String(active).padStart(2, "0");
   $("#doneCount").textContent = String(completed).padStart(2, "0");
@@ -134,33 +291,52 @@ function render() {
       <div class="task">
         <div>
           <b>${escapeHtml(t.text)}</b>
-          <small>${agents[t.worker].name} · ${t.status}</small>
+          <small>${agents[t.worker]?.name || "Unknown"} · ${t.status}</small>
         </div>
-        <button data-done="${t.id}">
-          ${t.status === "Done" ? "Done" : "Complete"}
+        <button data-done="${t.id}"
+          ${t.status === "Done" || t.status === "Failed" ? "disabled" : ""}>
+          ${t.status === "Done" ? "Done" :
+            t.status === "Failed" ? "Failed" : "Complete"}
         </button>
       </div>
     `).join("")
     : '<p class="muted">No tasks yet. Create first task.</p>';
 
   document.querySelectorAll("[data-done]").forEach(b => {
-    b.addEventListener("click", () => finishTask(b.dataset.done));
+    b.addEventListener("click", () =>
+      finishTask(b.dataset.done)
+    );
   });
 
-  $("#activityList").innerHTML = Object.entries(agents).map(([id, a]) => `
-    <div class="activity">
-      <span class="avatar">${a.emoji}</span>
-      <div>
-        <b>${a.name}</b>
-        <small>${a.role}</small>
+  $("#activityList").innerHTML = Object.entries(agents).map(([id, a]) => {
+    const status = agentStates[id] || "idle";
+
+    return `
+      <div class="activity">
+        <span class="avatar">${a.emoji}</span>
+        <div>
+          <b>${a.name}</b>
+          <small>${escapeHtml(agentAssignments[id] || a.role)}</small>
+        </div>
+        <em class="status ${status}">
+          ${status.toUpperCase()}
+        </em>
       </div>
-      <em class="status ${agentStates[id] || "idle"}">
-        ${(agentStates[id] || "idle").toUpperCase()}
-      </em>
-    </div>
-  `).join("");
+    `;
+  }).join("");
 
   updateDeskStatuses();
+}
+
+function renderActivityLog() {
+  const logs = agentActivity.log || [];
+
+  if (!logs.length) return;
+
+  const latest = logs.slice(0, 5);
+
+  $("#activityList").dataset.lastUpdate =
+    latest.map(x => x.message).join("|");
 }
 
 /* AGENT MOVEMENT */
@@ -170,9 +346,11 @@ function createWalkers() {
   if (!layer) return;
 
   layer.innerHTML = "";
+  walkers = {};
 
   Object.entries(agents).forEach(([id, a]) => {
     const walker = document.createElement("div");
+
     walker.className = "walker stopped";
     walker.dataset.agent = id;
 
@@ -209,25 +387,16 @@ function moveAgent(id, target, stopped = false) {
 }
 
 function moveToDesk(id) {
-  const desk = document.querySelector(`.desk[data-agent="${id}"]`);
+  const desk = document.querySelector(
+    `.desk[data-agent="${id}"]`
+  );
+
   moveAgent(id, desk, true);
 }
 
 function moveToMeeting(id) {
-  const meeting = document.querySelector(".meeting");
+  const meeting = $(".meeting");
   moveAgent(id, meeting, false);
-}
-
-function setAgentState(id, state) {
-  agentStates[id] = state;
-
-  if (state === "meeting") {
-    moveToMeeting(id);
-  } else {
-    moveToDesk(id);
-  }
-
-  render();
 }
 
 function updateDeskStatuses() {
@@ -241,25 +410,6 @@ function updateDeskStatuses() {
     label.className = "status " + status;
     label.textContent = status.toUpperCase();
   });
-}
-
-function callTeamMeeting() {
-  Object.keys(agents).forEach(id => {
-    agentStates[id] = "meeting";
-    moveToMeeting(id);
-  });
-
-  render();
-
-  setTimeout(() => {
-    Object.keys(agents).forEach(id => {
-      const busy = tasks.some(t =>
-        t.worker === id && t.status !== "Done"
-      );
-
-      setAgentState(id, busy ? "working" : "idle");
-    });
-  }, 4500);
 }
 
 /* ASSIGNMENT CONTROLS */
@@ -318,10 +468,13 @@ $("#chatForm").addEventListener("submit", async e => {
 
   const taskId = addTask(text, "manager");
 
-  setAgentState("manager", "working");
-  moveToMeeting("manager");
+  setAgentState("manager", "meeting", "Planning team assignments");
 
-  const loading = addBubble("Manager", "Thinking...", "bot");
+  const loading = addBubble(
+    "Manager",
+    "Planning and coordinating team...",
+    "bot"
+  );
 
   try {
     const response = await fetch(API_URL + "/api/chat", {
@@ -339,7 +492,9 @@ $("#chatForm").addEventListener("submit", async e => {
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(data.details || data.error || "API request failed");
+      throw new Error(
+        `${data.stage || "API"}: ${data.details || data.error || "Request failed"}`
+      );
     }
 
     loading.querySelector("p").textContent = data.reply;
@@ -351,26 +506,25 @@ $("#chatForm").addEventListener("submit", async e => {
 
     chatHistory = chatHistory.slice(-12);
 
-    const task = tasks.find(t => t.id === taskId);
-    if (task) task.status = "Awaiting delegation";
-
-    setAgentState("manager", "idle");
-    render();
+    processDelegation(data, taskId);
 
   } catch (error) {
     loading.querySelector("p").textContent =
       "Connection error: " + error.message;
 
-    setAgentState("manager", "idle");
-
     const task = tasks.find(t => t.id === taskId);
+
     if (task) task.status = "Failed";
+
+    setAgentState("manager", "idle", "Request failed");
 
     render();
   }
 
   $("#chatLog").scrollTop = $("#chatLog").scrollHeight;
 });
+
+/* MENU */
 
 $("#menuBtn").addEventListener("click", () =>
   showTab("dashboard")
@@ -380,6 +534,8 @@ $("#menuBtn").addEventListener("click", () =>
 
 Object.keys(agents).forEach(id => {
   agentStates[id] = "idle";
+  agentAssignments[id] = "";
+  agentActivity[id] = "Waiting for work";
 });
 
 render();
@@ -387,9 +543,7 @@ createWalkers();
 
 window.addEventListener("resize", () => {
   Object.keys(agents).forEach(id => {
-    const state = agentStates[id];
-
-    if (state === "meeting") {
+    if (agentStates[id] === "meeting") {
       moveToMeeting(id);
     } else {
       moveToDesk(id);
