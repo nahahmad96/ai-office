@@ -112,3 +112,57 @@ footer{text-align:center;color:#63768c;font:9px 'DM Mono';letter-spacing:2px;pad
     animation: none !important;
   }
 }
+
+
+/* WALKING AGENTS */
+
+.room-grid {
+  position: relative;
+}
+
+.agent-walk-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.walker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  transform: translate(-50%, -50%);
+  transition: transform 1.8s ease-in-out;
+  will-change: transform;
+}
+
+.walker-face {
+  font-size: 25px;
+  filter: drop-shadow(0 4px 3px #0008);
+  animation: walker-bob .35s ease-in-out infinite alternate;
+}
+
+.walker-name {
+  font: 8px 'DM Mono';
+  color: white;
+  background: #0b1726dd;
+  border: 1px solid #ffffff22;
+  border-radius: 5px;
+  padding: 3px 5px;
+  white-space: nowrap;
+}
+
+@keyframes walker-bob {
+  from { transform: translateY(0) rotate(-8deg); }
+  to { transform: translateY(-5px) rotate(8deg); }
+}
+
+.walker.stopped .walker-face {
+  animation: worker-idle 2s ease-in-out infinite;
+}
+
