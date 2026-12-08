@@ -10,3 +10,105 @@ main{max-width:760px;margin:auto;padding:22px 16px}.welcome{display:flex;justify
 footer{text-align:center;color:#63768c;font:9px 'DM Mono';letter-spacing:2px;padding:20px}footer span{color:var(--cyan)}
 .modal{width:min(92vw,430px);border:1px solid #41566b;border-radius:18px;background:#142236;color:var(--text);padding:22px;box-shadow:0 25px 90px #000a}.modal::backdrop{background:#030914bb;backdrop-filter:blur(5px)}.modal h2{margin:0 0 16px;font-size:21px}.close{float:right;border:0;background:#ffffff12;border-radius:50%;width:30px;height:30px;font-size:20px}.field-label{display:block;color:var(--cyan);font:9px 'DM Mono';letter-spacing:1px;margin:15px 0 7px}.primary{background:var(--cyan);color:#071b25;border:0;border-radius:10px;padding:12px;font-weight:900;font-size:12px;margin-top:12px}.wide{width:100%}.modal select{margin-top:0}
 @media(min-width:620px){.room-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.meeting{grid-column:auto;min-height:142px;flex-direction:column;align-items:flex-start;justify-content:center}.desk{min-height:160px}}
+
+/* =================================
+   AI OFFICE - LIVING OFFICE UPGRADE
+================================= */
+
+.office-scene {
+  background:
+    radial-gradient(ellipse at 50% 0%, #31536a 0%, transparent 65%),
+    linear-gradient(145deg, #203b4b, #101d2d);
+}
+
+.room-grid {
+  position: relative;
+  min-height: 440px;
+  background-color: #172b3b;
+  background-image:
+    linear-gradient(#ffffff0b 1px, transparent 1px),
+    linear-gradient(90deg, #ffffff0b 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.desk {
+  overflow: hidden;
+  transform: translateZ(0);
+  transition: transform .3s, border-color .3s, box-shadow .3s;
+}
+
+.desk:hover {
+  border-color: var(--cyan);
+  box-shadow: 0 0 18px #62e2d033;
+}
+
+.desk .avatar {
+  display: inline-block;
+  transform-origin: bottom center;
+  animation: worker-idle 2.5s ease-in-out infinite;
+}
+
+.desk:nth-child(2) .avatar { animation-delay: .3s; }
+.desk:nth-child(3) .avatar { animation-delay: .6s; }
+.desk:nth-child(4) .avatar { animation-delay: .9s; }
+.desk:nth-child(5) .avatar { animation-delay: 1.2s; }
+
+@keyframes worker-idle {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-4px) rotate(3deg); }
+}
+
+.computer {
+  animation: computer-glow 2s ease-in-out infinite alternate;
+}
+
+@keyframes computer-glow {
+  from { box-shadow: 0 0 2px #62e2d022; }
+  to { box-shadow: 0 0 12px #62e2d077; }
+}
+
+.meeting {
+  background: linear-gradient(120deg, #263e50, #172c3c);
+  transition: .3s;
+}
+
+.meeting:hover {
+  border-color: var(--gold);
+  background: #263e50;
+}
+
+.office-sign {
+  background: linear-gradient(90deg, #102131, #1b3445);
+}
+
+.status {
+  display: inline-block;
+  padding: 4px 7px;
+  border-radius: 5px;
+  background: #ffffff0b;
+}
+
+.status.busy {
+  background: #f4c56a18;
+}
+
+.status.working {
+  color: var(--cyan);
+  background: #62e2d018;
+}
+
+.status.walking {
+  color: var(--purple);
+  background: #b6a0ff18;
+}
+
+.status.meeting {
+  color: var(--gold);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desk .avatar,
+  .computer {
+    animation: none !important;
+  }
+}
