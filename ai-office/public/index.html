@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101827">
+  <title>AI Office</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><div class="brandmark">✦</div><div><b>AI OFFICE</b><small>YOUR CLOUD TEAM</small></div></div>
+    <div class="top-actions"><span class="cloud-pill"><i></i> CLOUD READY</span><button id="menuBtn" class="icon-btn" aria-label="Menu">☰</button></div>
+  </header>
+
+  <main>
+    <section class="welcome">
+      <div><p class="eyebrow">TUESDAY · HEADQUARTERS</p><h1>Good evening, Boss.</h1><p class="muted">Your team is ready. What shall we build today?</p></div>
+      <div class="level">LVL <b>01</b></div>
+    </section>
+
+    <nav class="tabs" aria-label="Main navigation">
+      <button class="tab active" data-tab="office">🏢 Office</button>
+      <button class="tab" data-tab="dashboard">▦ Dashboard</button>
+      <button class="tab" data-tab="chat">✦ Command</button>
+    </nav>
+
+    <section id="officeView" class="view active">
+      <div class="section-head"><div><p class="eyebrow">YOUR HEADQUARTERS</p><h2>Team floor</h2></div><span class="tiny muted">5 WORKSTATIONS</span></div>
+      <div class="office-scene">
+        <div class="office-sign">✦ THE THINK TANK <span>• • •</span></div>
+        <div class="room-grid">
+          <button class="desk manager" data-agent="manager"><span class="avatar">🧑‍✈️</span><b>Manager</b><small>Team lead</small><em class="status busy">PLANNING</em><span class="computer">▰</span></button>
+          <button class="desk" data-agent="coder"><span class="avatar">👩‍💻</span><b>Developer</b><small>Code & build</small><em class="status idle">IDLE</em><span class="computer">▰</span></button>
+          <button class="desk" data-agent="researcher"><span class="avatar">🧑‍🔬</span><b>Researcher</b><small>Find answers</small><em class="status idle">IDLE</em><span class="computer">▰</span></button>
+          <button class="desk" data-agent="tester"><span class="avatar">🧪</span><b>Tester</b><small>Find bugs</small><em class="status idle">IDLE</em><span class="computer">▰</span></button>
+          <button class="desk" data-agent="reviewer"><span class="avatar">🛡️</span><b>Reviewer</b><small>Quality check</small><em class="status idle">IDLE</em><span class="computer">▰</span></button>
+          <div class="meeting"><span>🛋️</span><b>War room</b><small>Team meeting area</small></div>
+        </div>
+        <div class="floor-footer"><span>◈ OPEN WORKSPACE</span><span>WIFI ● CONNECTED</span></div>
+      </div>
+      <div class="hint">Tap any worker to open their profile and assign task.</div>
+    </section>
+
+    <section id="dashboardView" class="view">
+      <div class="section-head"><div><p class="eyebrow">LIVE OVERVIEW</p><h2>Command dashboard</h2></div><span class="tiny muted">LOCAL DEMO</span></div>
+      <div class="stats">
+        <article class="stat"><span>TEAM</span><b>05</b><small>AI workers</small></article>
+        <article class="stat"><span>ACTIVE TASKS</span><b id="taskCount">00</b><small>In progress</small></article>
+        <article class="stat"><span>COMPLETED</span><b id="doneCount">00</b><small>This session</small></article>
+      </div>
+      <div class="panel"><div class="panel-title"><b>Team activity</b><span class="muted tiny">STATUS</span></div><div id="activityList" class="activity-list"></div></div>
+      <div class="panel"><div class="panel-title"><b>Task board</b><button class="text-btn" id="newTaskBtn">＋ New task</button></div><div id="taskList" class="task-list"><p class="muted">No tasks yet. Create first task.</p></div></div>
+    </section>
+
+    <section id="chatView" class="view">
+      <div class="section-head"><div><p class="eyebrow">TALK TO YOUR TEAM</p><h2>Command centre</h2></div></div>
+      <div class="panel command-panel">
+        <div class="manager-banner"><span class="avatar">🧑‍✈️</span><div><b>Manager Agent</b><small>Routes your request to the right worker</small></div><span class="online-dot"></span></div>
+        <div id="chatLog" class="chat-log"><div class="bubble bot"><b>Manager</b><p>Welcome, Boss. Give me a task. I’ll help plan it and choose a worker.</p></div></div>
+        <form id="chatForm" class="composer"><textarea id="prompt" rows="2" placeholder="Tell your AI team what to do..." required></textarea><button type="submit" aria-label="Send">➤</button></form>
+        <p class="footnote">Demo mode until cloud API is connected. Never put API keys in this page.</p>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="agentDialog" class="modal">
+    <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+    <div id="agentDetails"></div>
+    <label class="field-label" for="assignInput">ASSIGN TASK</label>
+    <textarea id="assignInput" rows="3" placeholder="Describe task..."></textarea>
+    <button id="assignBtn" class="primary wide">Assign task</button>
+  </dialog>
+
+  <dialog id="taskDialog" class="modal">
+    <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+    <p class="eyebrow">NEW ASSIGNMENT</p><h2>Give team a task</h2>
+    <label class="field-label" for="taskInput">TASK DETAILS</label>
+    <textarea id="taskInput" rows="4" placeholder="Example: Review my Flutter BLE architecture..." ></textarea>
+    <label class="field-label" for="workerSelect">ASSIGN TO</label>
+    <select id="workerSelect"><option value="manager">Manager (choose worker)</option><option value="coder">Developer</option><option value="researcher">Researcher</option><option value="tester">Tester</option><option value="reviewer">Reviewer</option></select>
+    <button id="createTaskBtn" class="primary wide">Create task</button>
+  </dialog>
+
+  <footer>AI OFFICE <span>·</span> BUILT FOR YOUR TEAM</footer>
+  <script src="/app.js"></script>
+</body>
+</html>
